@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Orchid Breeze — KLJA Hotel (Web + Flask)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#071428; --muted:#9fb0c8; --accent:#8b5cf6; --accent2:#06b6d4;
+      --glass: rgba(255,255,255,0.03); --card:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      --radius:14px; --soft:22px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;background:radial-gradient(1200px 600px at 10% 10%, rgba(139,92,246,0.08), transparent), var(--bg);color:#e7f0fb}
+    a{color:inherit}
+    .wrap{max-width:1200px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    .brand-box{display:flex;align-items:center;gap:12px}
+    .logo{width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:18px}
+    .title{line-height:1}
+    .title h1{margin:0;font-size:18px}
+    .title p{margin:0;color:var(--muted);font-size:13px}
+    .toolbar{margin-left:auto;display:flex;gap:10px;align-items:center}
+    .chip{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.02);font-size:13px;color:var(--muted)}
+    .btn{padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:white;border:none;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px;margin-top:20px}
+    .panel{background:var(--panel);border-radius:var(--radius);padding:16px;box-shadow:0 8px 40px rgba(2,6,23,0.6)}
+    label{display:block;margin-bottom:6px;color:var(--muted);font-size:13px}
+    input,select,textarea{width:100%;padding:10px;border-radius:10px;border:none;background:var(--glass);color:inherit}
+    textarea{min-height:90px}
+    .row{display:flex;gap:8px}
+    .catalog{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+    .card{background:var(--card);padding:12px;border-radius:12px;position:relative;overflow:hidden}
+    .card h4{margin:0 0 6px 0}
+    .price{font-weight:800;color:var(--accent2)}
+    .table{width:100%;border-collapse:collapse;margin-top:12px}
+    .table th,.table td{padding:10px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:13px}
+    .avatar{width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .card:hover{transform:translateY(-6px);transition:transform .22s}
+    button{transition:all .15s}
+    .modal-back{position:fixed;inset:0;background:linear-gradient(rgba(2,6,23,0.6), rgba(2,6,23,0.7));display:flex;align-items:center;justify-content:center;z-index:60}
+    .modal{width:520px;background:linear-gradient(180deg,#041126,#06182a);padding:18px;border-radius:12px}
+    @media (max-width:920px){.grid{grid-template-columns:1fr}.toolbar{display:none}}
+    .file{position:relative;overflow:hidden}
+    .file input{position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;cursor:pointer}
+    footer{margin-top:20px;color:var(--muted);font-size:13px;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand-box">
+        <div class="logo">OB</div>
+        <div class="title">
+          <h1>Orchid Breeze — KLJA Hotel</h1>
+          <p>Now backed by Flask + SQLite</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="chip">Bookings: <strong id="count">0</strong></div>
+        <button class="btn" id="open-booking">+ New Booking</button>
+        <button class="btn ghost" id="open-login">Owner Login</button>
+        <div class="file">
+          <button class="btn ghost">Import CSV</button>
+          <input id="csv-import" type="file" accept="text/csv" />
+        </div>
+        <button class="btn" id="export-csv">Export CSV</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h3>Quick Controls</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="open-dashboard" class="btn ghost">Owner Dashboard</button>
+            <button id="change-pw" class="btn ghost">Change Password</button>
+            <button id="search-toggle" class="btn ghost">Search</button>
+            <button id="toggle-layout" class="btn ghost">Toggle Room View</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Quick Order</label>
+            <div class="row"><input id="o-room" placeholder="Room #" /><input id="o-codes" placeholder="1,3,6" /><button id="place-order" class="btn">Order</button></div>
+            <div style="margin-top:8px;color:var(--muted)">Click menu items on the right to add codes automatically.</div>
+          </div>
+
+          <div style="margin-top:18px">
+            <label>Search</label>
+            <input id="filter" placeholder="Search name/room/phone" />
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h3>Import / Export</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="file"><button class="btn ghost">Import CSV</button><input id="csv-import-2" type="file" accept="text/csv" /></div>
+            <button class="btn" id="export-csv-2">Export CSV</button>
+          </div>
+          <div style="margin-top:10px;color:var(--muted);font-size:13px">You can import booking CSVs exported from this app. Imported records get soft-IDs so they look unique.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h3>Room Catalog</h3>
+            <div class="tiny" style="color:var(--muted)">Click an item to preview</div>
+          </div>
+
+          <div class="catalog" id="room-list"></div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h3>À La Carte</h3>
+          <div class="catalog" id="menu-list"></div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <h3>Recent Bookings</h3>
+          <table class="table" id="bookings-table">
+            <thead><tr><th>#</th><th>Guest</th><th>Room</th><th>In</th><th>Out</th><th>Food</th><th>Paid</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button id="prev" class="btn ghost">Prev</button>
+            <button id="next" class="btn ghost">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>Orchid Breeze — handcrafted demo • Flask backend • Customize freely</footer>
+  </div>
+
+  <div id="modal-root" style="display:none"></div>
+
+  <script>
+    // Client now talks to Flask API at /api
+    const API_BASE = '';
+
+    const ROOM_CATALOG = {"1":["Cozy Standard",3500],"2":["Comfort AC",4200],"3":["Deluxe Comfort",4800],"4":["Executive Suite",7500],"5":["Family Suite",6200],"6":["Presidential",12000]};
+    const MENU = {"1":["Masala Chai",25],"2":["Crispy Dosa",80],"3":["Paneer Wrap",110],"4":["Filter Coffee",30],"5":["Veg Biryani",160],"6":["Chicken Biryani",220],"7":["Garlic Naan",45],"8":["Salad Bowl",70],"9":["Gulab Jamun",60],"10":["Cold Coffee",90]};
+
+    const $ = id => document.getElementById(id);
+    function uid(min=1000,max=9999){return Math.floor(Math.random()*(max-min+1))+min}
+    function initials(name){return (name||'').split(' ').slice(0,2).map(s=>s[0]||'').join('').toUpperCase()}
+
+    // fetch wrapper
+    async function api(path, opts){
+      const res = await fetch(API_BASE + path, opts);
+      if(!res.ok){ const text = await res.text(); throw new Error(text || res.status); }
+      return res.headers.get('content-type') && res.headers.get('content-type').includes('application/json') ? res.json() : res.text();
+    }
+
+    async function renderCatalog(){
+      const list = $('room-list'); list.innerHTML='';
+      Object.keys(ROOM_CATALOG).forEach(k=>{
+        const [n,p]=ROOM_CATALOG[k]; const el=document.createElement('div'); el.className='card';
+        el.innerHTML=`<div style='display:flex;gap:12px;align-items:center'><div class='avatar'>${n.charAt(0)}</div><div><h4>${n}</h4><div class='tiny' style='color:var(--muted)'>Code ${k}</div></div><div style='margin-left:auto' class='price'>₹${p}</div></div>`;
+        el.addEventListener('click', ()=>{ previewRoom(k) }); list.appendChild(el);
+      });
+
+      const m = $('menu-list'); m.innerHTML=''; Object.keys(MENU).forEach(k=>{ const [n,p]=MENU[k]; const el=document.createElement('div'); el.className='card'; el.innerHTML = `<h4>${n}</h4><div style='display:flex;align-items:center;justify-content:space-between'><div class='price'>₹${p}</div><div><button class='btn ghost add-menu' data-code='${k}'>Add</button></div></div>`; m.appendChild(el); });
+      document.querySelectorAll('.add-menu').forEach(b=>b.addEventListener('click', ()=>{const code=b.dataset.code; const cur=$('o-codes').value.trim(); $('o-codes').value = cur?cur+','+code:code}));
+    }
+
+    function previewRoom(code){ const [name,price]=ROOM_CATALOG[code]; showModal(`<h3>${name}</h3><p style='color:var(--muted)'>Price: ₹${price} / night</p><p style='margin-top:12px;color:var(--muted)'>A comfortable stay with complimentary breakfast and Wi-Fi.</p><div style='display:flex;gap:8px;margin-top:12px'><button class='btn' id='book-this' data-code='${code}'>Book This</button><button class='btn ghost' id='close-prev'>Close</button></div>`);
+      $('close-prev').addEventListener('click', closeModal); $('book-this').addEventListener('click', ()=>{ closeModal(); openBookingModal(code); }); }
+
+    // server-backed bookings
+    async function loadBookings(){ return await api('/api/bookings'); }
+    async function saveBooking(payload){ return await api('/api/bookings', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}); }
+    async function settleBooking(id){ return await api(`/api/bookings/${id}/settle`, {method:'POST'}); }
+    async function addOrder(id, codes){ return await api(`/api/bookings/${id}/order`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({codes})}); }
+    async function exportCSV(){ window.location = '/api/export'; }
+    async function importCSV(file){ const fd=new FormData(); fd.append('file', file); return await fetch('/api/import', {method:'POST', body:fd}).then(r=>r.json()); }
+
+    let page=0, pageSize=6;
+    async function renderBookings(){
+      try{
+        const rows = await loadBookings(); $('count').innerText = rows.length;
+        const tbody = document.querySelector('#bookings-table tbody'); tbody.innerHTML='';
+        const paged = rows.slice().reverse().slice(page*pageSize, (page+1)*pageSize);
+        paged.forEach((b,i)=>{
+          const tr=document.createElement('tr');
+          tr.innerHTML = `<td>${page*pageSize + i + 1}</td><td><div style='display:flex;gap:8px;align-items:center'><div class='avatar'>${initials(b.name)}</div><div>${b.name}<div class='tiny' style='color:var(--muted)'>${b.phone||''}</div></div></div></td><td>${b.room}</td><td>${b.checkin||''}</td><td>${b.checkout||''}</td><td>₹${b.food||0}</td><td>${b.paid?'<span style="color:#16a34a">✓</span>':'<span style="color:#ef4444">✗</span>'}</td>`;
+          tbody.appendChild(tr);
+        });
+      }catch(err){ console.error(err); alert('Error loading bookings'); }
+    }
+
+    // Booking modal uses server save
+    function openBookingModal(prefCode='1'){
+      const roomOptions = Object.keys(ROOM_CATALOG).map(k=>`<option value='${k}'>${k}. ${ROOM_CATALOG[k][0]} - ₹${ROOM_CATALOG[k][1]}</option>`).join('');
+      showModal(`<h3>New Booking</h3>
+        <label>Guest Name</label><input id='m-name' />
+        <label>Phone</label><input id='m-phone' />
+        <div class='row' style='margin-top:8px'><div style='flex:1'><label>Check-in</label><input id='m-checkin' type='date' /></div><div style='width:140px'><label>Check-out</label><input id='m-checkout' type='date' /></div></div>
+        <label style='margin-top:8px'>Room Type</label>
+        <select id='m-room'>${roomOptions}</select>
+        <label style='margin-top:8px'>Notes</label><textarea id='m-notes'></textarea>
+        <div style='display:flex;gap:8px;margin-top:12px'><button id='m-confirm' class='btn'>Confirm Booking</button><button id='m-cancel' class='btn ghost'>Cancel</button></div>`);
+      $('m-room').value = prefCode;
+      $('m-cancel').addEventListener('click', closeModal);
+      $('m-confirm').addEventListener('click', async ()=>{
+        const name = $('m-name').value.trim(); const phone = $('m-phone').value.trim(); const checkin=$('m-checkin').value; const checkout=$('m-checkout').value; const code=$('m-room').value; const notes=$('m-notes').value;
+        if(!name||!phone){alert('Name & phone required');return}
+        if(checkin && checkout && new Date(checkout) <= new Date(checkin)){alert('Checkout must be after checkin');return}
+        try{
+          const payload = {name, phone, room_code: code, checkin, checkout, notes};
+          await saveBooking(payload);
+          closeModal();
+          await renderBookings();
+          alert('Booking saved on server');
+        }catch(err){ console.error(err); alert('Failed to save booking'); }
+      });
+    }
+
+    function showModal(html){ const root = $('modal-root'); root.style.display='block'; root.innerHTML = `<div class='modal-back'><div class='modal'>${html}</div></div>`; }
+    function closeModal(){ const root = $('modal-root'); root.style.display='none'; root.innerHTML=''; }
+
+    // Quick order calls server to add food by room number (server finds booking)
+    $('place-order').addEventListener('click', async ()=>{
+      const room = Number($('o-room').value.trim()); const codes = $('o-codes').value.split(',').map(x=>x.trim()).filter(Boolean);
+      if(!room||!codes.length){alert('Room & codes required');return}
+      try{
+        const resp = await api(`/api/bookings/order`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({room, codes})});
+        alert(`Added ₹${resp.added} to room ${room}`);
+        $('o-room').value=''; $('o-codes').value='';
+        await renderBookings();
+      }catch(err){ console.error(err); alert('Order failed'); }
+    });
+
+    // Search
+    $('filter').addEventListener('input', async ()=>{
+      const q=$('filter').value.trim().toLowerCase();
+      if(!q){ await renderBookings(); return }
+      try{
+        const rows = await loadBookings(); const filtered = rows.filter(b=> (b.name||'').toLowerCase().includes(q) || String(b.room||(b.room_code||'')).includes(q) || (b.phone||'').includes(q));
+        const tbody = document.querySelector('#bookings-table tbody'); tbody.innerHTML=''; filtered.slice().reverse().forEach((b,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${i+1}</td><td><div style='display:flex;gap:8px;align-items:center'><div class='avatar'>${initials(b.name)}</div><div>${b.name}</div></div></td><td>${b.room}</td><td>${b.checkin||''}</td><td>${b.checkout||''}</td><td>₹${b.food||0}</td><td>${b.paid?'<span style="color:#16a34a">✓</span>':'<span style="color:#ef4444">✗</span>'}</td>`; tbody.appendChild(tr); });
+      }catch(err){ console.error(err); }
+    });
+
+    // Pagination
+    $('prev').addEventListener('click', ()=>{ if(page>0){page--; renderBookings()} });
+    $('next').addEventListener('click', ()=>{ page++; renderBookings(); });
+
+    // CSV import/export wired to server
+    $('export-csv').addEventListener('click', ()=> exportCSV()); $('export-csv-2').addEventListener('click', ()=> exportCSV());
+    $('csv-import').addEventListener('change', e=>{ if(e.target.files[0]) importCSV(e.target.files[0]); }); $('csv-import-2').addEventListener('change', e=>{ if(e.target.files[0]) importCSV(e.target.files[0]); });
+    async function exportCSV(){ window.location = '/api/export'; }
+    async function importCSV(file){ try{ const result = await importCSVFile(file); alert('Imported '+ result.imported + ' bookings'); await renderBookings(); }catch(err){ console.error(err); alert('Import failed'); } }
+    function importCSVFile(file){ const fd=new FormData(); fd.append('file', file); return fetch('/api/import', {method:'POST', body:fd}).then(r=>r.json()); }
+
+    // Admin modals call server endpoints
+    async function openLogin(){ showModal(`<h3>Owner login</h3><label>Username</label><input id='m-user'/><label>Password</label><input id='m-pass' type='password'/><div style='display:flex;gap:8px;margin-top:12px'><button id='m-enter' class='btn'>Enter</button><button id='m-cancel' class='btn ghost'>Cancel</button></div>`);
+      $('m-cancel').addEventListener('click', closeModal);
+      $('m-enter').addEventListener('click', async ()=>{ const u=$('m-user').value.trim(); const p=$('m-pass').value; if(!u||!p){alert('fill both');return} try{ const resp = await api('/api/admin/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:u,password:p})}); if(resp.ok){ window._isAdmin=true; closeModal(); alert('Admin session enabled'); } }catch(err){ alert('Login failed'); } }); }
+
+    async function openChangePassword(){ if(!window._isAdmin){alert('Owner only');return} showModal(`<h3>Change password</h3><label>Old</label><input id='old' type='password'/><label>New</label><input id='newp' type='password'/><label>Confirm</label><input id='conf' type='password'/><div style='display:flex;gap:8px;margin-top:12px'><button id='chg-go' class='btn'>Update</button><button id='chg-cancel' class='btn ghost'>Cancel</button></div>`); $('chg-cancel').addEventListener('click', closeModal); $('chg-go').addEventListener('click', async ()=>{ const old=$('old').value, nw=$('newp').value, conf=$('conf').value; if(!old||!nw||!conf|| nw!==conf){alert('Invalid');return} try{ const r = await api('/api/admin/change-password', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({old_password:old,new_password:nw})}); alert('Password changed — re-login'); window._isAdmin=false; closeModal(); }catch(err){ alert('Change failed'); } }); }
+
+    async function openDashboard(){ if(!window._isAdmin){alert('Owner only');return} try{ const rows = await loadBookings(); let html=`<h3>Owner Dashboard</h3><div style='max-height:320px;overflow:auto;margin-top:8px'><table style='width:100%'><thead><tr><th>#</th><th>Name</th><th>Room</th><th>Food</th><th>Paid</th><th>Action</th></tr></thead><tbody>`; rows.forEach((r,i)=>{ html+=`<tr><td>${i+1}</td><td>${r.name}</td><td>${r.room}</td><td>₹${r.food||0}</td><td>${r.paid? '✓':'✗'}</td><td><button class='btn ghost settle' data-id='${r.id}'>Settle</button></td></tr>` }); html+=`</tbody></table></div><div style='display:flex;gap:8px;justify-content:flex-end;margin-top:12px'><button id='adm-close' class='btn ghost'>Close</button></div>`; showModal(html); document.querySelectorAll('.settle').forEach(b=>b.addEventListener('click', async ()=>{ const id=b.dataset.id; try{ await settleBooking(id); alert('Settled'); closeModal(); renderBookings(); }catch(e){alert('Settle failed')} })); $('adm-close').addEventListener('click', closeModal); }catch(e){alert('Failed to load dashboard')} }
+
+    // wiring
+    $('open-booking').addEventListener('click', ()=>openBookingModal());
+    $('open-login').addEventListener('click', openLogin);
+    $('open-dashboard').addEventListener('click', openDashboard);
+    $('change-pw').addEventListener('click', openChangePassword);
+
+    // init
+    (async()=>{ await renderCatalog(); await renderBookings(); })();
+  </script>
+</body>
+</html>
